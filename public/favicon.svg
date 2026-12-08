@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <style>
+    .bg { fill: #f6f5f1; stroke: #1d1c1a; stroke-opacity: 0.16; }
+    .bracket { stroke: #1d1c1a; }
+    .mark { stroke: #8c1d18; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1e1c19; stroke: #f2eee6; stroke-opacity: 0.22; }
+      .bracket { stroke: #f2eee6; }
+      .mark { stroke: #e56b63; }
+    }
+  </style>
+  <rect class="bg" x="1" y="1" width="30" height="30" rx="7" stroke-width="1.25" />
+  <path class="bracket" d="M 10.5 8 H 6.75 V 24 H 10.5" fill="none" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" />
+  <path class="bracket" d="M 21.5 8 H 25.25 V 24 H 21.5" fill="none" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" />
+  <path class="mark" d="M 11.5 16.4 L 14.6 19.5 L 20.5 13" fill="none" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

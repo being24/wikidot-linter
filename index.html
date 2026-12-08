@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Noto+Sans+Mono:wght@400;500;600&display=swap">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var storedScheme = localStorage.getItem("color-scheme");
+      if (storedScheme === "light" || storedScheme === "dark") {
+        var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+        if (schemeMeta) {
+          schemeMeta.setAttribute("content", storedScheme);
+        }
+      }
+    } catch (_) {}
+  </script>
+  <title>Wikidot Linter</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-title">Wikidot Linter</h1>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="sr-only" for="locale-select" id="locale-select-label">表示言語</label>
+        <select id="locale-select" class="control-select" aria-label="表示言語">
+          <option value="ja">日本語</option>
+          <option value="en">English</option>
+        </select>
+
+        <label class="sr-only" for="theme-select" id="theme-select-label">カラーテーマ</label>
+        <select id="theme-select" class="control-select" aria-label="カラーテーマ">
+          <option value="system" id="theme-option-system">システム</option>
+          <option value="light" id="theme-option-light">ライト</option>
+          <option value="dark" id="theme-option-dark">ダーク</option>
+        </select>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
+        <label class="sr-only" for="sample-select" id="sample-select-label">サンプルを読み込む</label>
+        <select id="sample-select" class="control-select" aria-label="サンプルを読み込む">
+          <option value="" id="sample-option-placeholder">サンプルを読み込む</option>
+        </select>
+
+        <button type="button" id="btn-format" class="btn btn-secondary">整形</button>
+        <button type="button" id="btn-fix-all" class="btn btn-secondary" disabled>すべて修正</button>
+        <button type="button" id="btn-clear" class="btn btn-ghost">消去</button>
+
+        <div class="copy-group">
+          <button type="button" id="btn-copy" class="btn btn-primary" disabled>コピー</button>
+          <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane pane-editor" aria-labelledby="editor-heading">
+        <div class="pane-header">
+          <h2 id="editor-heading" class="pane-title">ソース</h2>
+          <div class="editor-metrics">
+            <span id="metric-chars" class="metric-value">本文 0文字</span>
+            <span id="metric-selection" class="metric-value metric-muted" hidden></span>
+            <span id="metric-lines" class="metric-value metric-muted">1行</span>
+          </div>
+        </div>
+
+        <div class="editor-surface">
+          <div id="line-gutter" class="line-gutter" aria-hidden="true"></div>
+          <textarea
+            id="source-input"
+            class="source-textarea"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            aria-label="Wikidot ソース"
+          ></textarea>
+        </div>
+      </section>
+
+      <section class="pane pane-diagnostics" aria-labelledby="diagnostics-heading">
+        <div class="pane-header">
+          <h2 id="diagnostics-heading" class="pane-title">検査結果</h2>
+          <div id="issue-summary" class="issue-summary"></div>
+        </div>
+
+        <div class="profile-bar">
+          <label class="profile-label" for="profile-select" id="profile-select-label">対象サイト</label>
+          <select id="profile-select" class="control-select control-select-sm" aria-label="対象サイト">
+            <option value="scp-jp" id="profile-option-scp-jp" selected>SCP-JP</option>
+            <option value="scp-en" id="profile-option-scp-en">SCP-EN</option>
+            <option value="generic" id="profile-option-generic">汎用 Wikidot</option>
+          </select>
+        </div>
+
+        <details class="rules-panel">
+          <summary id="rules-summary" class="rules-summary">検査ルール</summary>
+          <div class="rules-grid">
+            <label class="rule-toggle">
+              <input type="checkbox" id="rule-parser" checked>
+              <span id="rule-parser-label">構文エラー</span>
+            </label>
+            <label class="rule-toggle">
+              <input type="checkbox" id="rule-fullwidth" checked>
+              <span id="rule-fullwidth-label">構文内の全角文字</span>
+            </label>
+            <label class="rule-toggle">
+              <input type="checkbox" id="rule-pitfalls" checked>
+              <span id="rule-pitfalls-label">Wikidot 構文の落とし穴</span>
+            </label>
+            <label class="rule-toggle" id="rule-cross-site-toggle">
+              <input type="checkbox" id="rule-cross-site" checked>
+              <span id="rule-cross-site-label">:scp-wiki: → :scp-jp: インクルード</span>
+            </label>
+            <label class="rule-toggle">
+              <input type="checkbox" id="rule-credit" checked>
+              <span id="rule-credit-label">クレジットモジュール</span>
+            </label>
+            <label class="rule-toggle" id="rule-site-policy-toggle">
+              <input type="checkbox" id="rule-site-policy" checked>
+              <span id="rule-site-policy-label">SCP-JP 運用・CSS ポリシー</span>
+            </label>
+          </div>
+        </details>
+
+        <div id="diagnostics-body" class="diagnostics-body"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-notes">
+        <p id="footer-privacy" class="footer-note">ソースはブラウザ内だけで処理され、外部に送信されません</p>
+        <p id="footer-disclaimer" class="footer-note footer-disclaimer">
+          <span id="footer-disclaimer-prefix">構文解析には </span><code class="footer-code">@wdprlib/parser</code><span id="footer-disclaimer-suffix"> を使用しているため、実際の Wikidot の解釈・表示と異なる場合があります</span>
+        </p>
+      </div>
+      <span class="footer-meta">AGPL-3.0-or-later</span>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/app/main.ts"></script>
+</body>
+</html>
