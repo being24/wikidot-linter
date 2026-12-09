@@ -7,6 +7,7 @@ import {
   type EditorSnapshot,
 } from "../core/editHistory";
 import { formatWikidot } from "../core/formatterCore";
+import { highlightSource } from "../core/highlight";
 import {
   detectInitialLocale,
   getUiStrings,
@@ -64,6 +65,7 @@ interface DomRefs {
   readonly editorHeading: HTMLElement;
   readonly sourceInput: HTMLTextAreaElement;
   readonly lineGutter: HTMLElement;
+  readonly highlightLayer: HTMLElement;
   readonly metricChars: HTMLElement;
   readonly metricSelection: HTMLElement;
   readonly metricLines: HTMLElement;
@@ -122,6 +124,7 @@ const dom: DomRefs = {
   editorHeading: getElement<HTMLElement>("editor-heading"),
   sourceInput: getElement<HTMLTextAreaElement>("source-input"),
   lineGutter: getElement<HTMLElement>("line-gutter"),
+  highlightLayer: getElement<HTMLElement>("highlight-layer"),
   metricChars: getElement<HTMLElement>("metric-chars"),
   metricSelection: getElement<HTMLElement>("metric-selection"),
   metricLines: getElement<HTMLElement>("metric-lines"),
@@ -393,7 +396,7 @@ function restoreSnapshot(snapshot: EditorSnapshot): void {
   );
   dom.sourceInput.scrollTop = prevScrollTop;
   runAnalysisNow();
-  dom.lineGutter.scrollTop = dom.sourceInput.scrollTop;
+  syncEditorScroll();
 }
 
 function applyProgrammaticSourceChange(nextValue: string): void {
@@ -406,7 +409,7 @@ function applyProgrammaticSourceChange(nextValue: string): void {
   dom.sourceInput.scrollTop = prevScrollTop;
   recordCurrentSnapshot(false);
   runAnalysisNow();
-  dom.lineGutter.scrollTop = dom.sourceInput.scrollTop;
+  syncEditorScroll();
 }
 
 function performUndo(): void {
@@ -464,6 +467,32 @@ function renderMetrics(source: string): void {
   }
 }
 
+function syncEditorScroll(): void {
+  dom.lineGutter.scrollTop = dom.sourceInput.scrollTop;
+  dom.highlightLayer.scrollTop = dom.sourceInput.scrollTop;
+  dom.highlightLayer.scrollLeft = dom.sourceInput.scrollLeft;
+}
+
+// textarea の文字は透明なので、入力のたびに同期して描き直す（遅れると入力直後の文字が見えない）
+function renderHighlight(source: string): void {
+  const fragment = document.createDocumentFragment();
+  let cursor = 0;
+  for (const span of highlightSource(source)) {
+    if (span.start > cursor) {
+      fragment.append(source.slice(cursor, span.start));
+    }
+    const element = document.createElement("span");
+    element.className = `hl-${span.kind}`;
+    element.textContent = source.slice(span.start, span.end);
+    fragment.append(element);
+    cursor = span.end;
+  }
+  // 末尾が改行だけだと pre が最終行を描画せず、textarea と高さがずれる
+  fragment.append(source.slice(cursor) + (source.endsWith("\n") ? " " : ""));
+  dom.highlightLayer.replaceChildren(fragment);
+  syncEditorScroll();
+}
+
 function renderGutter(source: string, issues: readonly LintIssue[]): void {
   const lineCount = source.length === 0 ? 1 : source.split("\n").length;
   const lineSeverity = new Map<number, "error" | "warning">();
@@ -493,7 +522,7 @@ function renderGutter(source: string, issues: readonly LintIssue[]): void {
   }
 
   dom.lineGutter.replaceChildren(fragment);
-  dom.lineGutter.scrollTop = dom.sourceInput.scrollTop;
+  syncEditorScroll();
 }
 
 function renderSummary(source: string, issues: readonly LintIssue[]): void {
@@ -537,7 +566,7 @@ function jumpToIssue(issue: LintIssue): void {
   const lineHeight = 13 * 1.65;
   const targetTop = Math.max(0, issue.start.line * lineHeight - dom.sourceInput.clientHeight / 3);
   dom.sourceInput.scrollTop = targetTop;
-  dom.lineGutter.scrollTop = targetTop;
+  syncEditorScroll();
   renderMetrics(source);
 }
 
@@ -666,6 +695,7 @@ function runAnalysisNow(): void {
   const source = dom.sourceInput.value;
   currentIssues = analyzeDocument(source, readLintConfig(), currentLocale);
   renderMetrics(source);
+  renderHighlight(source);
   renderGutter(source, currentIssues);
   renderSummary(source, currentIssues);
   renderDiagnostics(source, currentIssues);
@@ -758,6 +788,7 @@ function bindEvents(): void {
         inputType === "insertFromDrop";
       recordCurrentSnapshot(!isDiscrete);
     }
+    renderHighlight(dom.sourceInput.value);
     scheduleAnalysis();
   });
 
@@ -786,7 +817,7 @@ function bindEvents(): void {
   });
 
   dom.sourceInput.addEventListener("scroll", () => {
-    dom.lineGutter.scrollTop = dom.sourceInput.scrollTop;
+    syncEditorScroll();
   });
   dom.sourceInput.addEventListener("select", () => renderMetrics(dom.sourceInput.value));
   dom.sourceInput.addEventListener("keyup", () => renderMetrics(dom.sourceInput.value));

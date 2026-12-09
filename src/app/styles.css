@@ -177,6 +177,14 @@
 
 @supports (color: light-dark(white, black)) {
   :root {
+    --hl-container: light-dark(#1d4ed8, #7ab0ff);
+    --hl-module: light-dark(#7e22ce, #c79bff);
+    --hl-include: light-dark(#0f766e, #4fd1c5);
+    --hl-tag: light-dark(#b45309, #f0a24b);
+    --hl-link: light-dark(#be185d, #f58cb6);
+    --hl-list: light-dark(#15803d, #6fd08c);
+    --hl-table: light-dark(#0e7490, #67d4e8);
+
     --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
     --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
     --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
@@ -495,23 +503,110 @@ body {
   font-weight: 600;
 }
 
-.source-textarea {
+.editor-body {
+  display: flex;
   flex: 1;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 12px 16px;
-  border: 0;
-  resize: none;
+  min-width: 0;
+  position: relative;
   background-color: var(--bg-surface);
-  color: var(--text-primary);
+}
+
+/* 色付きの層は textarea と同じ字形・余白・行間にして、背面で文字位置を一致させる */
+.highlight-layer,
+.source-textarea {
+  margin: 0;
+  border: 0;
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.65;
   tab-size: 2;
   white-space: pre;
+}
+
+.highlight-layer {
+  position: absolute;
+  inset: 0;
+  /* textarea はスクロールバー分だけ末尾まで余計に動けるので、同じ位置まで動けるよう余白を足す */
+  padding: 12px 36px 32px 16px;
+  overflow: hidden;
+  color: var(--text-primary);
+  pointer-events: none;
+}
+
+.source-textarea {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  padding: 12px 16px;
+  resize: none;
+  background-color: transparent;
+  color: transparent;
+  caret-color: var(--text-primary);
   overflow: auto;
   scrollbar-color: var(--border-strong) transparent;
+}
+
+.source-textarea::selection {
+  background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: transparent;
+}
+
+/* 太字・斜体にすると字送りが変わり、textarea の文字位置とずれるため、色と背景だけで区別する */
+.hl-comment {
+  color: var(--text-muted);
+}
+
+.hl-literal {
+  color: var(--text-secondary);
+  background-color: var(--bg-subtle);
+}
+
+.hl-heading {
+  color: var(--accent);
+}
+
+.hl-container {
+  color: var(--hl-container, inherit);
+}
+
+.hl-module {
+  color: var(--hl-module, inherit);
+}
+
+.hl-include {
+  color: var(--hl-include, inherit);
+}
+
+.hl-tag {
+  color: var(--hl-tag, inherit);
+}
+
+.hl-link {
+  color: var(--hl-link, inherit);
+}
+
+.hl-list {
+  color: var(--hl-list, inherit);
+}
+
+.hl-table {
+  color: var(--hl-table, inherit);
+}
+
+.hl-rule {
+  color: var(--text-muted);
+}
+
+@media (forced-colors: active) {
+  .highlight-layer {
+    display: none;
+  }
+
+  .source-textarea {
+    background-color: Canvas;
+    color: CanvasText;
+  }
 }
 
 /* Diagnostics pane */

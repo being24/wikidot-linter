@@ -74,15 +74,18 @@
 
         <div class="editor-surface">
           <div id="line-gutter" class="line-gutter" aria-hidden="true"></div>
-          <textarea
-            id="source-input"
-            class="source-textarea"
-            spellcheck="false"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="off"
-            aria-label="Wikidot ソース"
-          ></textarea>
+          <div class="editor-body">
+            <pre id="highlight-layer" class="highlight-layer" aria-hidden="true"></pre>
+            <textarea
+              id="source-input"
+              class="source-textarea"
+              spellcheck="false"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              aria-label="Wikidot ソース"
+            ></textarea>
+          </div>
         </div>
       </section>
 
