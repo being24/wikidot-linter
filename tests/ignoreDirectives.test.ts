@@ -6,6 +6,8 @@ import {
   parseIgnoreDirectives,
 } from "../src/core/ignoreDirectives";
 import { analyzeDocument, DEFAULT_LINT_CONFIG, type LintIssue, type LintRuleId } from "../src/core/linterCore";
+import { createLintConfigForProfile, SITE_PROFILES } from "../src/core/profiles";
+import { SAMPLE_DOCUMENTS } from "../src/core/samples";
 
 function issue(line: number, ruleId: LintRuleId, code: string): LintIssue {
   return {
@@ -136,6 +138,32 @@ describe("applyIgnore", () => {
     expect(applyIgnore("a\r\nb", issue(0, "format-style", "alpha"))).toBe("a [!-- wdlint-disable-line alpha --]\r\nb");
   });
 
+  it("puts the directive on its own line above a block tag line, because a trailing comment would break the tag", () => {
+    expect(applyIgnore("[[div]]\n本文\n[[/div]]", issue(0, "parser", "unclosed-block"))).toBe(
+      "[!-- wdlint-disable-next-line unclosed-block --]\n[[div]]\n本文\n[[/div]]",
+    );
+    expect(applyIgnore("[[div]]\n本文\n[[/div]]", issue(2, "wikidot-pitfall", "standalone-block-inline-text"))).toBe(
+      "[[div]]\n本文\n[!-- wdlint-disable-next-line standalone-block-inline-text --]\n[[/div]]",
+    );
+  });
+
+  it("adds the code to a standalone disable-next-line comment that is already above the line", () => {
+    const source = "[!-- wdlint-disable-next-line alpha --]\n[[div]]";
+    expect(applyIgnore(source, issue(1, "parser", "beta"))).toBe("[!-- wdlint-disable-next-line alpha, beta --]\n[[div]]");
+    expect(applyIgnore(source, issue(1, "parser", "alpha"))).toBe(source);
+  });
+
+  it("puts the directive above the first line of a multi-line tag, and offers nothing for the lines inside it", () => {
+    const source = "[[include :scp-jp:component:image-block\n|name=a.jpg\n|clear=true]]\n本文";
+    expect(applyIgnore(source, issue(0, "site-policy", "x"))).toBe(`[!-- wdlint-disable-next-line x --]\n${source}`);
+    expect(applyIgnore(source, issue(1, "site-policy", "x"))).toBeUndefined();
+    expect(applyIgnore(source, issue(2, "site-policy", "x"))).toBeUndefined();
+  });
+
+  it("keeps the inline comment at the end of an ordinary text line", () => {
+    expect(applyIgnore("[[[link]]]の文章。\n本文", issue(1, "format-style", "alpha"))).toBe("[[[link]]]の文章。\n本文 [!-- wdlint-disable-line alpha --]");
+  });
+
   it("returns undefined for a line inside a code block, where a comment would become code", () => {
     const source = "[[code]]\nfoo\n[[/code]]";
     expect(applyIgnore(source, issue(1, "wikidot-pitfall", "include-in-code"))).toBeUndefined();
@@ -176,5 +204,38 @@ describe("ignore directives and the formatter", () => {
     const directivesBefore = parseIgnoreDirectives(sample!.source).map((d) => [d.kind, d.codes]);
     expect(parseIgnoreDirectives(formatted).map((d) => [d.kind, d.codes])).toEqual(directivesBefore);
     expect(formatWikidot(formatted)).toBe(formatted);
+  });
+});
+
+describe("applyIgnore never breaks the document", () => {
+  it("for every issue of every sample under every profile, ignoring it removes the issue and adds none", () => {
+    const failures: string[] = [];
+    let applied = 0;
+    for (const profile of SITE_PROFILES) {
+      const config = { ...createLintConfigForProfile(profile.id), formatStyle: true };
+      for (const sample of SAMPLE_DOCUMENTS) {
+        const before = analyzeDocument(sample.source, config, "ja");
+        const countBefore = (issues: LintIssue[], code: string) => issues.filter((i) => i.code === code).length;
+        for (const issue of before) {
+          const next = applyIgnore(sample.source, issue);
+          if (next == null || next === sample.source) {
+            continue;
+          }
+          applied += 1;
+          const after = analyzeDocument(next, config, "ja");
+          const label = `${profile.id}/${sample.id}/${issue.code}@L${issue.start.line + 1}`;
+          if (countBefore(after, issue.code) >= countBefore(before, issue.code)) {
+            failures.push(`${label}: not removed`);
+          }
+          for (const code of new Set(after.map((i) => i.code))) {
+            if (countBefore(after, code) > countBefore(before, code)) {
+              failures.push(`${label}: new ${code}`);
+            }
+          }
+        }
+      }
+    }
+    expect(applied).toBeGreaterThan(20);
+    expect(failures).toEqual([]);
   });
 });

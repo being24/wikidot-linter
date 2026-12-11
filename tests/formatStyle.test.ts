@@ -116,6 +116,11 @@ describe("blank-line-before-label", () => {
     expect(codes(body(["[[include :scp-jp:component:image-block", "|name=a.jpg", "]]", "**オブジェクトクラス:** Keter"]))).toEqual([]);
   });
 
+  it("treats a trailing ignore comment after the closing brackets as the end of a tag", () => {
+    const source = body(["[[include :scp-jp:component:image-block", "|name=a.jpg", "|clear=true]] [!-- wdlint-disable-line x --]", "**アイテム番号:** SCP-1-JP"]);
+    expect(codes(source)).toEqual([]);
+  });
+
   it("still flags a label that follows an ordinary sentence ending in a full stop", () => {
     expect(codes(body(["財団は収容を続けています。", "**説明:** 本文"]))).toEqual(["blank-line-before-label"]);
   });

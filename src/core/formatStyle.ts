@@ -15,7 +15,7 @@ const LABEL_PATTERN = LABELS.join("|");
 const LABEL_REGEX = new RegExp(`\\*\\*(${LABEL_PATTERN})([:：])\\*\\*`, "g");
 const LABEL_LINE_REGEX = new RegExp(`^[ \\t]*(?:--)?\\*\\*(${LABEL_PATTERN})[:：]\\*\\*`);
 // 前の行がタグ（複数行の include の末尾を含む）で終わっているときは、画像ブロックなどの直下とみなして対象外にする
-const TAG_END_LINE_REGEX = /\]\]\s*$/;
+const TAG_END_LINE_REGEX = /\]\]\s*(?:\[!--[\s\S]*?--\]\s*)*$/;
 
 const FULLWIDTH_DIGITS = "０１２３４５６７８９";
 const SCP_NUMBER_REGEX = /SCP[-－](?:[0-9０-９]+)(?:[-－](?:JP|[A-Z0-9０-９]+))*/g;

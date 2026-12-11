@@ -130,10 +130,15 @@ export function findUnknownRuleNames(
   );
 }
 
+const TAG_SPAN_REGEX = /\[\[[^\]]*\]\]/g;
+
 /**
- * 指摘の行の末尾に `[!-- wdlint-disable-line <code> --]` を追加した文書を返す（段落の構造を変えないため、行末に置く）。
- * その行にすでに disable-line があれば、code を追記する。コード・HTML・CSS ブロックの行では、
- * コメントがコードの一部になるため undefined を返す。
+ * 指摘を無視する文書を返す。コメントの置き場所は、行の種類で決める。
+ * - 通常の行: 行末に `[!-- wdlint-disable-line <code> --]`（段落の構造を変えない）
+ * - `]]` で終わる行、複数行のタグの先頭行: 直前の独立した行に `[!-- wdlint-disable-next-line <code> --]`
+ *   （行末にコメントを付けると、タグの後ろに文字が残り、構文エラーや落とし穴になるため）
+ * すでに同じ種類の指示があれば、code を追記する。
+ * 複数行のタグの途中・最終行、コード・HTML・CSS ブロックの行は、コメントがタグやコードの一部になるため undefined を返す。
  */
 export function applyIgnore(source: string, issue: LintIssue): string | undefined {
   const index = buildLineIndex(source);
@@ -155,17 +160,44 @@ export function applyIgnore(source: string, issue: LintIssue): string | undefine
     return undefined;
   }
 
-  const existing = parseIgnoreDirectives(source, ranges, index).find(
-    (directive) => directive.kind === "disable-line" && directive.line === line,
-  );
-  if (existing != null) {
-    if (existing.codes.length === 0 || existing.codes.includes(issue.code)) {
-      return source;
+  const tagSpans = [...source.matchAll(TAG_SPAN_REGEX)].map((match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+  }));
+  if (tagSpans.some((span) => span.start < lineStart && span.end > lineStart)) {
+    return undefined;
+  }
+  const lineText = source.slice(lineStart, lineEnd).replace(/\r$/, "");
+  const opensMultilineTag = tagSpans.some((span) => span.start >= lineStart && span.start <= lineEnd && span.end > lineEnd);
+  const placeAbove = opensMultilineTag || /\]\]\s*$/.test(lineText);
+
+  const directives = parseIgnoreDirectives(source, ranges, index);
+  if (placeAbove) {
+    const above = directives.find(
+      (directive) =>
+        directive.kind === "disable-next-line" &&
+        directive.line === line - 1 &&
+        source.slice(index.lineStarts[line - 1] ?? 0, lineStart).trim() === source.slice(directive.commentStart, directive.commentEnd),
+    );
+    if (above != null) {
+      return addCode(source, above, issue.code, "disable-next-line");
     }
-    const rebuilt = `[!-- wdlint-disable-line ${[...existing.codes, issue.code].join(", ")} --]`;
-    return `${source.slice(0, existing.commentStart)}${rebuilt}${source.slice(existing.commentEnd)}`;
+    const eol = source.includes("\r\n") ? "\r\n" : "\n";
+    return `${source.slice(0, lineStart)}[!-- wdlint-disable-next-line ${issue.code} --]${eol}${source.slice(lineStart)}`;
   }
 
+  const existing = directives.find((directive) => directive.kind === "disable-line" && directive.line === line);
+  if (existing != null) {
+    return addCode(source, existing, issue.code, "disable-line");
+  }
   const insertAt = source[lineEnd - 1] === "\r" ? lineEnd - 1 : lineEnd;
   return `${source.slice(0, insertAt)} [!-- wdlint-disable-line ${issue.code} --]${source.slice(insertAt)}`;
+}
+
+function addCode(source: string, directive: IgnoreDirective, code: string, kind: IgnoreDirectiveKind): string {
+  if (directive.codes.length === 0 || directive.codes.includes(code)) {
+    return source;
+  }
+  const rebuilt = `[!-- wdlint-${kind} ${[...directive.codes, code].join(", ")} --]`;
+  return `${source.slice(0, directive.commentStart)}${rebuilt}${source.slice(directive.commentEnd)}`;
 }
