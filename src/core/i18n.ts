@@ -35,11 +35,14 @@ export interface UiStrings {
   readonly ruleCrossSiteInclude: (profile: SiteProfileId) => string;
   readonly ruleCredit: string;
   readonly ruleSitePolicy: (profile: SiteProfileId) => string;
+  readonly ruleFormat: string;
   readonly summaryError: (count: number) => string;
   readonly summaryWarning: (count: number) => string;
   readonly summaryInfo: (count: number) => string;
   readonly severityLabel: (severity: LintSeverity) => string;
   readonly btnFixSingle: string;
+  readonly btnIgnore: string;
+  readonly btnIgnoreTitle: string;
   readonly emptyPrompt: string;
   readonly emptyLoadSample: string;
   readonly noIssues: string;
@@ -84,6 +87,7 @@ const JA_UI_STRINGS: UiStrings = {
     "clean-jp": "標準 SCP-JP 記事（問題なし）",
     "translation-check": "翻訳記事チェック（:scp-wiki:・クレモジ確認）",
     "pitfalls-demo": "Wikidot 落とし穴・運用ルール確認サンプル",
+    "format-demo": "書式規約・無視の指示の確認サンプル",
   },
   btnFormat: "整形",
   btnFixAll: (count) => (count > 0 ? `すべて修正 (${count})` : "すべて修正"),
@@ -128,6 +132,7 @@ const JA_UI_STRINGS: UiStrings = {
         return "サイト運用ルール（SCP プロファイル時）";
     }
   },
+  ruleFormat: "書式規約（SCP-JP 記事標準テンプレート）",
   summaryError: (count) => `エラー ${count}`,
   summaryWarning: (count) => `警告 ${count}`,
   summaryInfo: (count) => `情報 ${count}`,
@@ -142,6 +147,8 @@ const JA_UI_STRINGS: UiStrings = {
     }
   },
   btnFixSingle: "修正",
+  btnIgnore: "無視",
+  btnIgnoreTitle: "この指摘を無視する（行末に wdlint-disable-line のコメントを追加します）",
   emptyPrompt: "ソースを入力してください",
   emptyLoadSample: "サンプルを読み込む",
   noIssues: "問題は見つかりませんでした",
@@ -166,6 +173,7 @@ const EN_UI_STRINGS: UiStrings = {
     "clean-jp": "Standard SCP-JP article (clean)",
     "translation-check": "Translation check (:scp-wiki: & credit)",
     "pitfalls-demo": "Wikidot pitfalls & policy demo",
+    "format-demo": "Format conventions & ignore directives demo",
   },
   btnFormat: "Format",
   btnFixAll: (count) => (count > 0 ? `Fix all (${count})` : "Fix all"),
@@ -210,6 +218,7 @@ const EN_UI_STRINGS: UiStrings = {
         return "Site policy rules (SCP profiles)";
     }
   },
+  ruleFormat: "Format conventions (SCP-JP article template)",
   summaryError: (count) => `Errors ${count}`,
   summaryWarning: (count) => `Warnings ${count}`,
   summaryInfo: (count) => `Info ${count}`,
@@ -224,6 +233,8 @@ const EN_UI_STRINGS: UiStrings = {
     }
   },
   btnFixSingle: "Fix",
+  btnIgnore: "Ignore",
+  btnIgnoreTitle: "Ignore this issue (adds a wdlint-disable-line comment at the end of the line)",
   emptyPrompt: "Enter Wikidot source to inspect",
   emptyLoadSample: "Load sample",
   noIssues: "No issues found",

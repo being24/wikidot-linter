@@ -7,6 +7,7 @@ import {
   type EditorSnapshot,
 } from "../core/editHistory";
 import { formatWikidot } from "../core/formatterCore";
+import { applyIgnore } from "../core/ignoreDirectives";
 import { highlightSource } from "../core/highlight";
 import {
   detectInitialLocale,
@@ -92,6 +93,8 @@ interface DomRefs {
   readonly ruleSitePolicyToggle: HTMLElement;
   readonly ruleSitePolicy: HTMLInputElement;
   readonly ruleSitePolicyLabel: HTMLElement;
+  readonly ruleFormat: HTMLInputElement;
+  readonly ruleFormatLabel: HTMLElement;
   readonly footerPrivacy: HTMLElement;
   readonly footerDisclaimerPrefix: HTMLElement;
   readonly footerDisclaimerSuffix: HTMLElement;
@@ -151,6 +154,8 @@ const dom: DomRefs = {
   ruleSitePolicyToggle: getElement<HTMLElement>("rule-site-policy-toggle"),
   ruleSitePolicy: getElement<HTMLInputElement>("rule-site-policy"),
   ruleSitePolicyLabel: getElement<HTMLElement>("rule-site-policy-label"),
+  ruleFormat: getElement<HTMLInputElement>("rule-format"),
+  ruleFormatLabel: getElement<HTMLElement>("rule-format-label"),
   footerPrivacy: getElement<HTMLElement>("footer-privacy"),
   footerDisclaimerPrefix: getElement<HTMLElement>("footer-disclaimer-prefix"),
   footerDisclaimerSuffix: getElement<HTMLElement>("footer-disclaimer-suffix"),
@@ -223,6 +228,7 @@ function applyProfileToRules(profile: SiteProfileId): void {
   dom.ruleSitePolicy.checked = spec.defaultRules.sitePolicy;
   dom.ruleSitePolicy.disabled = !supportsSiteSpecific;
   dom.ruleSitePolicyToggle.classList.toggle("is-disabled", !supportsSiteSpecific);
+  dom.ruleFormat.checked = spec.defaultRules.formatStyle;
   dom.ruleCrossSiteLabel.textContent = ui().ruleCrossSiteInclude(profile);
   dom.ruleSitePolicyLabel.textContent = ui().ruleSitePolicy(profile);
 }
@@ -279,6 +285,7 @@ function applyLocaleChrome(): void {
   dom.ruleCrossSiteLabel.textContent = t.ruleCrossSiteInclude(currentProfile);
   dom.ruleCreditLabel.textContent = t.ruleCredit;
   dom.ruleSitePolicyLabel.textContent = t.ruleSitePolicy(currentProfile);
+  dom.ruleFormatLabel.textContent = t.ruleFormat;
 
   dom.footerPrivacy.textContent = t.footerPrivacy;
   dom.footerDisclaimerPrefix.textContent = t.footerDisclaimerPrefix;
@@ -351,6 +358,7 @@ function readLintConfig(): LintConfig {
     crossSiteInclude: dom.ruleCrossSite.checked && supportsSiteSpecific,
     creditModule: dom.ruleCredit.checked,
     sitePolicy: dom.ruleSitePolicy.checked && supportsSiteSpecific,
+    formatStyle: dom.ruleFormat.checked,
     targetSitePrefix: spec.targetSitePrefix,
     foreignSitePrefixes: spec.foreignSitePrefixes,
   };
@@ -647,6 +655,9 @@ function renderDiagnostics(source: string, issues: readonly LintIssue[]): void {
     meta.appendChild(sev);
     head.appendChild(meta);
 
+    const actions = document.createElement("div");
+    actions.className = "issue-actions";
+
     if (issue.fix != null) {
       const fixBtn = document.createElement("button");
       fixBtn.type = "button";
@@ -655,7 +666,28 @@ function renderDiagnostics(source: string, issues: readonly LintIssue[]): void {
       fixBtn.addEventListener("click", () => {
         applyProgrammaticSourceChange(applySingleFix(dom.sourceInput.value, issue));
       });
-      head.appendChild(fixBtn);
+      actions.appendChild(fixBtn);
+    }
+
+    // コード・HTML・CSS ブロックの行では、コメントがコードの一部になるため無視の指示を追加できない
+    const ignoredSource = applyIgnore(source, issue);
+    if (ignoredSource != null && ignoredSource !== source) {
+      const ignoreBtn = document.createElement("button");
+      ignoreBtn.type = "button";
+      ignoreBtn.className = "btn btn-secondary btn-sm";
+      ignoreBtn.textContent = t.btnIgnore;
+      ignoreBtn.title = t.btnIgnoreTitle;
+      ignoreBtn.addEventListener("click", () => {
+        const next = applyIgnore(dom.sourceInput.value, issue);
+        if (next != null) {
+          applyProgrammaticSourceChange(next);
+        }
+      });
+      actions.appendChild(ignoreBtn);
+    }
+
+    if (actions.childElementCount > 0) {
+      head.appendChild(actions);
     }
 
     const message = document.createElement("p");
@@ -869,6 +901,7 @@ function bindEvents(): void {
     dom.ruleCrossSite,
     dom.ruleCredit,
     dom.ruleSitePolicy,
+    dom.ruleFormat,
   ]) {
     checkbox.addEventListener("change", runAnalysisNow);
   }

@@ -17,6 +17,7 @@ export interface SiteProfileSpec {
     readonly crossSiteInclude: boolean;
     readonly creditModule: boolean;
     readonly sitePolicy: boolean;
+    readonly formatStyle: boolean;
   };
 }
 
@@ -32,6 +33,7 @@ export const SITE_PROFILES: readonly SiteProfileSpec[] = [
       crossSiteInclude: false,
       creditModule: false,
       sitePolicy: false,
+      formatStyle: false,
     },
   },
   {
@@ -45,6 +47,7 @@ export const SITE_PROFILES: readonly SiteProfileSpec[] = [
       crossSiteInclude: true,
       creditModule: true,
       sitePolicy: true,
+      formatStyle: true,
     },
   },
   {
@@ -58,6 +61,7 @@ export const SITE_PROFILES: readonly SiteProfileSpec[] = [
       crossSiteInclude: true,
       creditModule: true,
       sitePolicy: true,
+      formatStyle: false,
     },
   },
 ];
@@ -89,6 +93,7 @@ export function createLintConfigForProfile(id: SiteProfileId): LintConfig {
     crossSiteInclude: profile.defaultRules.crossSiteInclude,
     creditModule: profile.defaultRules.creditModule,
     sitePolicy: profile.defaultRules.sitePolicy,
+    formatStyle: profile.defaultRules.formatStyle,
     targetSitePrefix: profile.targetSitePrefix,
     foreignSitePrefixes: profile.foreignSitePrefixes,
   };

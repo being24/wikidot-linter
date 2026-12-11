@@ -775,6 +775,12 @@ body {
   gap: 8px;
 }
 
+.issue-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .issue-meta {
   display: inline-flex;
   align-items: center;

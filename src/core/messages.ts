@@ -39,6 +39,13 @@ export interface Messages {
     readonly jstylesPlainTeletype: string;
     readonly audioPlayerAutoplay: string;
     readonly httpResourceInSyntax: (url: string) => string;
+    readonly ignoreUnknownRule: (name: string) => string;
+    readonly formatLabelColonSpace: (label: string) => string;
+    readonly formatFullwidthNumber: (found: string, fixed: string) => string;
+    readonly formatRedactionChar: string;
+    readonly formatBlankLineBeforeLabel: (label: string) => string;
+    readonly formatParagraphIndent: string;
+    readonly formatPunctuation: (found: string, fixed: string) => string;
   };
   readonly parserDiagnostic: (code: string, fallbackMessage: string) => string;
   readonly preview: {
@@ -140,6 +147,19 @@ export function createMessages(language: string): Messages {
           "component:audio-player の autoplay は現在機能せず非推奨です。autoplay 指定の削除または snippets:html5player の使用を検討してください。",
         httpResourceInSyntax: (url) =>
           `構文内のリソース URL「${url}」に http:// が使われています。CSS ポリシーおよび混在コンテンツ回避のため https:// の使用を検討してください。`,
+        ignoreUnknownRule: (name) =>
+          `無視の指示に未知のルール名「${name}」があります。綴りを確認してください（ルール名は指摘の code か、カテゴリ名です）。`,
+        formatLabelColonSpace: (label) =>
+          `「**${label}:**」は、コロンを半角にし、その後ろに半角空白を置いてください（記事標準テンプレートガイド）。`,
+        formatFullwidthNumber: (found, fixed) =>
+          `「${found}」の番号やハイフンは半角で書いてください（${fixed}）。`,
+        formatRedactionChar: "黒塗りには「█」を使用してください。",
+        formatBlankLineBeforeLabel: (label) =>
+          `「**${label}:**」の直前には空行を置いてください（記事標準テンプレートガイド）。`,
+        formatParagraphIndent:
+          "段落頭の 1 字下げ（全角スペース）は使わないでください。特別な意図がある場合は無視できます。",
+        formatPunctuation: (found, fixed) =>
+          `句読点は「、」「。」を使用してください（「${found}」→「${fixed}」）。`,
       },
       parserDiagnostic: (code, fallbackMessage) => {
         const translated = JA_PARSER_DIAGNOSTICS[code];
@@ -231,6 +251,19 @@ export function createMessages(language: string): Messages {
         "autoplay in component:audio-player no longer works and is discouraged. Remove autoplay or use snippets:html5player.",
       httpResourceInSyntax: (url) =>
         `Resource URL "${url}" uses http://. Use https:// to comply with CSS policy and avoid mixed-content issues.`,
+      ignoreUnknownRule: (name) =>
+        `The ignore directive names an unknown rule "${name}". Check the spelling (a rule name is an issue code or a rule category).`,
+      formatLabelColonSpace: (label) =>
+        `Use a half-width colon and one half-width space after "**${label}:**" (SCP-JP standard article template).`,
+      formatFullwidthNumber: (found, fixed) =>
+        `Write the number and hyphen of "${found}" in half-width characters (${fixed}).`,
+      formatRedactionChar: 'Use "█" for redaction.',
+      formatBlankLineBeforeLabel: (label) =>
+        `Put a blank line before "**${label}:**" (SCP-JP standard article template).`,
+      formatParagraphIndent:
+        "Do not indent a paragraph with a full-width space. Ignore this when it is intentional.",
+      formatPunctuation: (found, fixed) =>
+        `Use "、" and "。" as Japanese punctuation ("${found}" → "${fixed}").`,
     },
     parserDiagnostic: (_code, fallbackMessage) => fallbackMessage,
     preview: {

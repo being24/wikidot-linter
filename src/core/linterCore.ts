@@ -10,6 +10,9 @@ import {
   type LineIndex,
   type ProtectedRange,
 } from "./protectedRanges";
+import { collectFormatStyleIssues } from "./formatStyle";
+import { filterIgnoredIssues, findUnknownRuleNames, parseIgnoreDirectives } from "./ignoreDirectives";
+import { KNOWN_RULE_NAMES } from "./ruleCatalog";
 import { collectSiteRuleIssues } from "./siteRules";
 import { collectWikidotPitfallIssues } from "./wikidotPitfalls";
 
@@ -21,6 +24,7 @@ export interface LintConfig {
   readonly crossSiteInclude: boolean;
   readonly creditModule: boolean;
   readonly sitePolicy: boolean;
+  readonly formatStyle: boolean;
   readonly targetSitePrefix?: string | null;
   readonly foreignSitePrefixes?: readonly string[];
 }
@@ -33,6 +37,7 @@ export const DEFAULT_LINT_CONFIG: LintConfig = {
   crossSiteInclude: false,
   creditModule: false,
   sitePolicy: false,
+  formatStyle: false,
   targetSitePrefix: null,
   foreignSitePrefixes: [],
 };
@@ -46,12 +51,14 @@ export type LintRuleId =
   | "credit-unmatched-end"
   | "credit-missing-field"
   | "credit-empty-field"
-  | "site-policy";
+  | "site-policy"
+  | "format-style"
+  | "ignore-directive";
 
 export type LintSeverity = "error" | "warning" | "info";
 
 export interface LintQuickFix {
-  readonly kind: "fullwidth-to-halfwidth" | "replace-site-include" | "pitfall-fix";
+  readonly kind: "fullwidth-to-halfwidth" | "replace-site-include" | "pitfall-fix" | "format-fix";
   readonly replacement: string;
 }
 
@@ -149,7 +156,25 @@ export function analyzeDocument(
     );
   }
 
-  return issues;
+  if (config.formatStyle) {
+    collectFormatStyleIssues(source, lineIndex, protectedRanges, messages, issues);
+  }
+
+  const directives = parseIgnoreDirectives(source, protectedRanges, lineIndex);
+  if (directives.length === 0) {
+    return issues;
+  }
+  for (const { name, directive } of findUnknownRuleNames(directives, KNOWN_RULE_NAMES)) {
+    issues.push({
+      ruleId: "ignore-directive",
+      code: "unknown-rule",
+      severity: "info",
+      message: messages.lint.ignoreUnknownRule(name),
+      start: directive.start,
+      end: directive.end,
+    });
+  }
+  return filterIgnoredIssues(issues, directives);
 }
 
 function collectParserDiagnostics(
