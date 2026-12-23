@@ -34,6 +34,7 @@ export function collectWikidotPitfallIssues(
     messages,
     issues,
   );
+  collectUnclosedBracketIssues(source, lineIndex, protectedRanges, messages, issues);
   collectNestedCollapsibleIssues(source, lineIndex, protectedRanges, messages, issues);
   collectIncludeInCodeIssues(source, lineIndex, protectedRanges, messages, issues);
   collectListModulePitfalls(source, lineIndex, protectedRanges, messages, issues);
@@ -185,6 +186,44 @@ function isClosingProtectedBlockTag(
     }
   }
   return false;
+}
+
+// 1 行で開いた [[ / [[[ の閉じ括弧が足りない形。閉じ括弧がまったく無い形は、複数行にできない user タグだけを対象にする
+const UNCLOSED_BRACKET_REGEX =
+  /(?<!\[)(\[\[\[?)(?!\[)([^[\]\r\n]*?)([ \t]*)(\]{1,2}(?!\])|(?=\r?$))/gm;
+
+function collectUnclosedBracketIssues(
+  source: string,
+  lineIndex: LineIndex,
+  protectedRanges: readonly ProtectedRange[],
+  messages: Messages,
+  issues: LintIssue[],
+): void {
+  for (const match of source.matchAll(UNCLOSED_BRACKET_REGEX)) {
+    const [whole, open = "", inner = "", space = "", close = ""] = match;
+    const incomplete =
+      close.length < open.length &&
+      (close.length > 0 || /^\*?user\s/i.test(inner)) &&
+      // [[$ 数式 $]] と、引用符で囲んだ属性値の中の ] は閉じ括弧ではない
+      !inner.startsWith("$") &&
+      // 2 重括弧はタグ名の形だけを対象にする（本文の [[1], [2]] などを除く）
+      (open === "[[[" || /^\s*[a-z*#\/=<>]/i.test(inner)) &&
+      (inner.split('"').length - 1) % 2 === 0;
+    if (!incomplete || isOffsetInRanges(match.index, protectedRanges)) {
+      continue;
+    }
+    const end = match.index + whole.length;
+    const expected = "]".repeat(open.length);
+    issues.push({
+      ruleId: "wikidot-pitfall",
+      code: "unclosed-bracket",
+      severity: "error",
+      message: messages.lint.unclosedBracket(`${open}${inner}${space}${close}`, expected),
+      start: offsetToLineColumn(lineIndex, end - close.length - space.length),
+      end: offsetToLineColumn(lineIndex, end),
+      fix: { kind: "pitfall-fix", replacement: expected },
+    });
+  }
 }
 
 function collectNestedCollapsibleIssues(

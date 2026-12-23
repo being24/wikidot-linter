@@ -25,6 +25,7 @@ const ISSUE_CODES = [
   "fullwidth-bracket",
   "fullwidth-char",
   // Wikidot 構文の落とし穴
+  "unclosed-bracket",
   "quote-missing-space",
   "standalone-block-trailing-space",
   "standalone-block-inline-text",

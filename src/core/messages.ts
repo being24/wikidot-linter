@@ -28,6 +28,7 @@ export interface Messages {
     readonly standaloneBlockTrailingSpace: (tag: string) => string;
     readonly standaloneBlockInlineText: (tag: string) => string;
     readonly forcedBreakTrailingSpace: string;
+    readonly unclosedBracket: (found: string, expected: string) => string;
     readonly nestedCollapsible: string;
     readonly includeInCode: string;
     readonly moduleEmbeddedBlock: (moduleName: string, blockTag: string) => string;
@@ -123,6 +124,7 @@ export function createMessages(language: string): Messages {
           `単独行必須タグ「${tag}」の行末に余分な空白があります。Wikidot では行末スペースでもブロック構文が壊れるため削除してください。`,
         standaloneBlockInlineText: (tag) =>
           `単独行必須タグ「${tag}」と同じ行に他の文字があります。前後に改行を入れて単独行に配置してください。`,
+        unclosedBracket: (found, expected) => `閉じ括弧が足りません: "${found}" は "${expected}" で閉じます。`,
         forcedBreakTrailingSpace:
           "強制改行「 _」の後ろに余分な空白があります。行末が「_」で終わらないと改行が機能しません。",
         nestedCollapsible:
@@ -227,6 +229,7 @@ export function createMessages(language: string): Messages {
         `Trailing whitespace after standalone block tag "${tag}". Wikidot requires block tags to occupy a line with no trailing spaces.`,
       standaloneBlockInlineText: (tag) =>
         `Standalone block tag "${tag}" shares a line with other text. Place it on its own line.`,
+      unclosedBracket: (found, expected) => `Missing closing bracket: "${found}" must end with "${expected}".`,
       forcedBreakTrailingSpace:
         'Trailing whitespace after forced line break " _". The line must end immediately with "_".',
       nestedCollapsible:
