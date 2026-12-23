@@ -35,6 +35,7 @@ export function collectWikidotPitfallIssues(
     issues,
   );
   collectUnclosedBracketIssues(source, lineIndex, protectedRanges, messages, issues);
+  collectIncludeTrailingSpaceIssues(source, lineIndex, protectedRanges, messages, issues);
   collectNestedCollapsibleIssues(source, lineIndex, protectedRanges, messages, issues);
   collectIncludeInCodeIssues(source, lineIndex, protectedRanges, messages, issues);
   collectListModulePitfalls(source, lineIndex, protectedRanges, messages, issues);
@@ -222,6 +223,49 @@ function collectUnclosedBracketIssues(
       start: offsetToLineColumn(lineIndex, end - close.length - space.length),
       end: offsetToLineColumn(lineIndex, end),
       fix: { kind: "pitfall-fix", replacement: expected },
+    });
+  }
+}
+
+// Wikidot は ]] が行末に無い [[include]] を展開しない。引数の中の [[...]] は対応を数えて読み飛ばす
+function collectIncludeTrailingSpaceIssues(
+  source: string,
+  lineIndex: LineIndex,
+  protectedRanges: readonly ProtectedRange[],
+  messages: Messages,
+  issues: LintIssue[],
+): void {
+  for (const match of source.matchAll(/^\[\[include\s/gim)) {
+    if (isOffsetInRanges(match.index, protectedRanges)) {
+      continue;
+    }
+    const brackets = /\[\[\[?|\]\]\]?/g;
+    brackets.lastIndex = match.index;
+    let depth = 0;
+    let token = brackets.exec(source);
+    while (token != null) {
+      depth += token[0].startsWith("[") ? 1 : -1;
+      if (depth === 0) {
+        break;
+      }
+      token = brackets.exec(source);
+    }
+    if (token == null) {
+      continue;
+    }
+    const end = token.index + token[0].length;
+    const space = /^[^\S\r\n]+(?=\r?\n|$)/.exec(source.slice(end))?.[0];
+    if (space == null) {
+      continue;
+    }
+    issues.push({
+      ruleId: "wikidot-pitfall",
+      code: "include-trailing-space",
+      severity: "error",
+      message: messages.lint.includeTrailingSpace,
+      start: offsetToLineColumn(lineIndex, end),
+      end: offsetToLineColumn(lineIndex, end + space.length),
+      fix: { kind: "pitfall-fix", replacement: "" },
     });
   }
 }
